@@ -72,14 +72,14 @@ footer{padding:2rem 0;color:var(--mut);font-size:.85rem;border-top:1px solid var
 </style>
 </head>
 <body>
-<nav><div class="w"><b>BigData·Sec</b><a href="#archi">Parcours d’un événement</a><a href="#live">Simulation en direct</a><a href="#rules">Règles</a><a href="#data">Stockage</a><a href="#code">Code</a><a href="#run">Lancement</a><a href="#limits">Limites</a></div></nav>
+<nav><div class="w"><b>BigData·Sec</b><a href="#archi">Parcours d’un événement</a><a href="#live">Simulation en direct</a><a href="#rules">Règles</a><a href="#data">Stockage</a><a href="#run">Lancement</a><a href="#limits">Limites</a></div></nav>
 
 <header class="hero"><div class="w">
 <div class="eyebrow">ISET Nabeul · Licence RSI · Écosystème Big Data avancé · 2026-2027</div>
 <h1>Analyse Big Data de <span>logs de sécurité</span></h1>
 <p>Une plateforme qui collecte, transporte, analyse et visualise les journaux d’un serveur Web Linux et d’un contrôleur de domaine Active Directory, avec détection automatique des événements suspects.</p>
 <div class="chips"><span class="chip">Filebeat / Winlogbeat</span><span class="chip">Logstash</span><span class="chip">Kafka</span><span class="chip">Spark Structured Streaming</span><span class="chip">HDFS + Parquet</span><span class="chip">Elasticsearch + Kibana</span></div>
-<a class="btn" href="#archi">Suivre un événement</a> <a class="btn g" href="#live">Lancer la simulation</a> <a class="btn g" href="#code">⬇ Télécharger le code</a>
+<a class="btn" href="#archi">Suivre un événement</a> <a class="btn g" href="#live">Lancer la simulation</a>
 <div class="stats"><div class="stat"><b>10</b><span>conteneurs Docker Compose</span></div><div class="stat"><b>4</b><span>règles de détection</span></div><div class="stat"><b>2</b><span>sources : Linux et AD</span></div><div class="stat"><b>1</b><span>schéma commun d’événement</span></div></div>
 </div></header>
 
@@ -150,16 +150,13 @@ footer{padding:2rem 0;color:var(--mut);font-size:.85rem;border-top:1px solid var
 ├─ docker/                      images web01, filebeat, dc01-sim
 ├─ sources/                     configs pour de vrais serveurs
 └─ docs/                        rapport PDF et présentation</pre>
-<div class="box"><h3>Tout le projet en un clic</h3><p style="color:var(--mut);font-size:.92rem">Archive complète : Docker Compose, Logstash, Spark, scripts et documentation.</p>
-<a class="btn" href="Ecosystem_Bigdata.zip" download="Ecosystem_Bigdata.zip">⬇ Télécharger Ecosystem_Bigdata.zip</a>
-<p style="color:var(--mut);font-size:.82rem;margin-top:.9rem">Le fichier <code>Ecosystem_Bigdata.zip</code> doit se trouver dans le même dossier que cette page (même dépôt GitHub Pages).</p></div></div>
+<div class="box"><h3>Contenu du dossier</h3><p style="color:var(--mut);font-size:.92rem">Docker Compose, Logstash, Spark, scripts d’initialisation et documentation : tout est regroupé dans le dossier <code>Ecosystem_Bigdata</code>.</p></div></div>
 </div></section>
 
 <section id="run"><div class="w">
 <div class="eyebrow">Mise en œuvre</div><h2>Environnement et lancement</h2>
 <p class="sub">VM VMware Ubuntu 24.04 (8 Go de RAM minimum, 4 vCPU, 40 Go de disque), 10 conteneurs Docker Compose. Les événements AD sont produits par un simulateur Python (<code>dc01-sim</code>).</p>
-<div class="grid2"><div class="cmd"><button class="btn g s" data-copy>Copier</button><pre id="cmd" style="min-height:0;padding-top:2.6rem">unzip Ecosystem_Bigdata.zip
-cd Ecosystem_Bigdata
+<div class="grid2"><div class="cmd"><button class="btn g s" data-copy>Copier</button><pre id="cmd" style="min-height:0;padding-top:2.6rem">cd Ecosystem_Bigdata
 docker compose up -d
 sleep 90
 bash scripts/init.sh
