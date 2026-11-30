@@ -1,2 +1,6 @@
+<<<<<<< HEAD
 # Auto detect text files and perform LF normalization
 * text=auto
+=======
+*.sh text eol=lf
+>>>>>>> 72e05820b9cce8e1afba07f6ca7cced84bfac1f5
