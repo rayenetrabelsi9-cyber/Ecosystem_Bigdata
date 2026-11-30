@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ecosystem_Bigdata — suivre un log de sécurité de bout en bout</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f8fa;--surface:#fff;--ink:#15212e;--muted:#566677;--line:#d3dce5;--accent:#0b6e8a;--on-accent:#fff;--high:#b3261e;--mid:#a35a00;--low:#566677;--code:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1720;--surface:#16212d;--ink:#e6edf3;--muted:#9bacbc;--line:#2a3a4a;--accent:#4cc3e0;--on-accent:#06222b;--high:#ff8a80;--mid:#f0a95e;--low:#9bacbc;--code:#0c131a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1.25rem}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0}
+h1{font-size:clamp(2rem,5vw,3.2rem)}
+h2{font-size:1.7rem;margin-bottom:.4rem}
+p{max-width:44rem;margin:.4rem 0 1rem}
+section{padding:2.5rem 0;border-top:1px solid var(--line)}
+header{padding:3rem 0 2rem}
+.lead{font-size:1.15rem;color:var(--muted)}
+.btn{display:inline-block;background:var(--accent);color:var(--on-accent);font:600 1rem system-ui,sans-serif;padding:.7rem 1.2rem;border-radius:6px;border:0;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn.small{padding:.45rem .9rem;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:default}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem;overflow-x:auto;margin:.6rem 0;white-space:pre}
+/* traceur */
+.tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.tab{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:.5rem .9rem;font:600 .95rem system-ui,sans-serif;cursor:pointer}
+.tab[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.pipe{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem;margin-top:1.2rem}
+.node{background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:.55rem .4rem;text-align:center;cursor:pointer;color:var(--ink);font:inherit}
+.node b{display:block;font-size:.95rem}
+.node span{display:block;font-size:.75rem;color:var(--muted);line-height:1.3}
+.node.done{border-color:var(--accent)}
+.node.now{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.node.now span{color:var(--on-accent)}
+.track{position:relative;height:6px;background:var(--line);border-radius:3px;margin:.9rem 0 0}
+.track i{position:absolute;left:0;top:0;height:100%;background:var(--accent);border-radius:3px;transition:width .6s ease}
+.track i::after{content:"";position:absolute;right:-8px;top:-5px;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1.2rem 1.4rem;margin-top:1.4rem;min-height:15rem}
+.panel h3{font-size:1.3rem}
+.step{color:var(--muted);font-size:.9rem;margin-bottom:.3rem}
+.ctrl{margin-top:1rem}
+/* tableaux */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:34rem;background:var(--surface)}
+th,td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Georgia,serif;font-weight:700}
+.sev{font-weight:700}.sev.high{color:var(--high)}.sev.mid{color:var(--mid)}.sev.low{color:var(--low)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1rem 1.1rem}
+.box h3{font-size:1.1rem;margin-bottom:.3rem}
+.dl{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:1.4rem}
+footer{padding:2rem 0 3rem;color:var(--muted);border-top:1px solid var(--line);font-size:.92rem}
+@media (max-width:720px){.pipe{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.track i{transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Ecosystem_Bigdata</h1>
+  <p class="lead">Que devient une ligne de log, du serveur jusqu’au tableau de bord ? Ce projet la collecte, la transporte, la analyse avec Spark, la stocke dans HDFS et l’affiche dans Kibana. Choisis un événement ci-dessous et suis-le étape par étape.</p>
+  <div class="row">
+    <a class="btn" href="#trace">Suivre un événement</a>
+    <a class="btn ghost" href="#code">Télécharger le code</a>
+  </div>
+</header>
+
+<section id="trace">
+  <h2>Suivre un événement</h2>
+  <p>Trois situations réelles de ton laboratoire. Clique sur « Suivant », sur une étape, ou lance la lecture automatique.</p>
+  <div class="tabs" id="tabs" role="group" aria-label="Choix de l’événement"></div>
+  <div class="pipe" id="pipe"></div>
+  <div class="track" aria-hidden="true"><i id="fill"></i></div>
+  <div class="panel" aria-live="polite">
+    <div class="step" id="stepno"></div>
+    <h3 id="stitle"></h3>
+    <p id="sdesc"></p>
+    <pre id="scode"></pre>
+  </div>
+  <div class="row ctrl">
+    <button class="btn small ghost" id="prev">Précédent</button>
+    <button class="btn small" id="next">Suivant</button>
+    <button class="btn small ghost" id="play">Lecture automatique</button>
+  </div>
+</section>
+
+<section>
+  <h2>Les 4 règles de détection</h2>
+  <p>Spark compte les événements par fenêtre de temps. Quand un seuil est atteint, il crée une alerte.</p>
+  <div class="tw"><table>
+    <tr><th>Règle</th><th>Ce qu’elle surveille</th><th>Seuil</th><th>Sévérité</th></tr>
+    <tr><td>R1</td><td>Échecs d’authentification Active Directory pour un même compte</td><td>5 en 5 min</td><td class="sev high">élevée</td></tr>
+    <tr><td>R2</td><td>Mots de passe SSH refusés depuis une même adresse IP</td><td>5 en 2 min</td><td class="sev high">élevée</td></tr>
+    <tr><td>R3</td><td>Erreurs HTTP 4xx et 5xx depuis une même adresse IP</td><td>10 en 1 min</td><td class="sev mid">moyenne</td></tr>
+    <tr><td>R4</td><td>Compte Active Directory verrouillé (événement 4740)</td><td>1 seul</td><td class="sev high">élevée</td></tr>
+  </table></div>
+  <p>Un faux positif est possible : un utilisateur qui oublie son mot de passe plusieurs fois peut déclencher R1. Le seuil et la fenêtre servent à limiter ce risque.</p>
+</section>
+
+<section>
+  <h2>Les rôles en bref</h2>
+  <div class="grid">
+    <div class="box"><h3>Filebeat</h3>Lit les fichiers de logs du serveur web et les envoie à Logstash.</div>
+    <div class="box"><h3>Logstash</h3>Donne le même format aux logs Linux et Windows : source, utilisateur, adresse IP, sévérité.</div>
+    <div class="box"><h3>Kafka</h3>Garde les messages dans une file. Si un composant s’arrête, rien n’est perdu.</div>
+    <div class="box"><h3>Spark Streaming</h3>Nettoie les événements, applique les règles et écrit les résultats.</div>
+    <div class="box"><h3>HDFS + Parquet</h3>Stockage principal, rangé par date et par source. Idéal pour les analyses par lots.</div>
+    <div class="box"><h3>Elasticsearch + Kibana</h3>Recherche rapide et tableau de bord. Ils complètent HDFS sans le remplacer.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Lancer le projet</h2>
+  <p>Dans une VM Ubuntu avec Docker (8 Go de RAM, 4 processeurs, 40 Go de disque) :</p>
+<pre>cd Ecosystem_Bigdata
+docker compose up -d
+sleep 90
+bash scripts/init.sh
+docker compose restart spark
+docker compose ps</pre>
+  <p>Ensuite, déclenche une alerte pour tester :</p>
+<pre>docker exec dc01-sim python /app/sim.py brute bob.test
+docker logs spark 2&gt;&amp;1 | grep ALERTE</pre>
+  <div class="tw"><table>
+    <tr><th>Service</th><th>Adresse</th></tr>
+    <tr><td>Kibana (tableau de bord)</td><td><code>http://IP_VM:5601</code></td></tr>
+    <tr><td>Spark</td><td><code>http://IP_VM:4040</code></td></tr>
+    <tr><td>HDFS</td><td><code>http://IP_VM:9870</code></td></tr>
+    <tr><td>Site web de test</td><td><code>http://IP_VM:8080</code></td></tr>
+  </table></div>
+  <p>Pour arrêter : <code>docker compose stop</code>. N’utilise pas <code>down</code> : les données HDFS seraient perdues.</p>
+</section>
+
+<section id="code">
+  <h2>Le code du projet</h2>
+  <div class="dl">
+    <p>Tout le code est dans un seul dossier, <b>Ecosystem_Bigdata</b>, prêt à lancer.</p>
+<pre>Ecosystem_Bigdata/
+├─ docker-compose.yml           les 7 services de la plateforme
+├─ docker-compose.sources.yml   web01, filebeat-web01, dc01-sim
+├─ .env, hadoop.env             réglages
+├─ logstash/pipeline/           normalisation des logs
+├─ spark/app/                   detection.py (règles), analyse_hdfs.py
+├─ scripts/init.sh              topic Kafka, dossiers HDFS, index
+├─ docker/                      images web01, filebeat, dc01-sim
+├─ sources/                     configurations pour de vrais serveurs
+└─ docs/                        rapport PDF et présentation</pre>
+    <a class="btn" href="Ecosystem_Bigdata.zip" download="Ecosystem_Bigdata.zip">Télécharger le code (Ecosystem_Bigdata.zip)</a>
+    <p style="margin-top:.8rem;font-size:.92rem;color:var(--muted)">Le fichier <code>Ecosystem_Bigdata.zip</code> doit se trouver dans le même dossier que cette page.</p>
+  </div>
+</section>
+
+<footer>
+  Maquette de laboratoire : un seul nœud par service, sécurité Elasticsearch désactivée, événements Active Directory simulés, données fictives. Projet ISET Nabeul, Licence RSI, module Écosystème Big Data avancé.
+</footer>
+</div>
+
+<script>
+const STAGES=[["Source","le serveur"],["Collecte","Filebeat ou agent"],["Logstash","met en forme"],["Kafka","file d’attente"],["Spark","règles"],["Stockage","HDFS + Elasticsearch"],["Kibana","tableau de bord"]];
+const kafka=`Le message JSON est placé dans le topic security-logs. Si Spark s’arrête, le message attend : Spark reprendra là où il en était.`;
+const SC={
+ssh:{label:"Échec SSH",src:"ssh",q:`regle : "R2_bruteforce_ssh"`,s:[
+ ["Un échec SSH est écrit dans auth.log","Quelqu’un tape un mauvais mot de passe sur web01. Le serveur ajoute une ligne de texte brut dans /var/log/auth.log.","Nov 27 22:41:03 web01 sshd[412]: Failed password for utilisateur-fictif from 172.18.0.1 port 51822 ssh2"],
+ ["Filebeat lit la ligne et l’envoie","Filebeat surveille le fichier. Chaque nouvelle ligne part vers Logstash, sur le port 5044, sans modification.","filebeat-web01  ──►  logstash:5044"],
+ ["Logstash transforme le texte en champs","Il reconnaît « Failed password », extrait l’utilisateur et l’adresse IP, puis ajoute le type, le résultat et la sévérité.",`{"source":"ssh","type_evenement":"ssh_failed_password","utilisateur":"utilisateur-fictif","adresse_ip":"172.18.0.1","resultat":"echec","severite":"moyenne"}`],
+ null,
+ ["Spark compte les échecs : la règle R2 se déclenche","Spark ajoute niveau_severite = 2, puis R2 compte les échecs par adresse IP sur 2 minutes. Au 5e échec, une alerte est créée.","[ALERTE] R2_bruteforce_ssh | adresse_ip=172.18.0.1 | 5 événement(s)"]]},
+ad:{label:"Brute force Active Directory",src:"active_directory",q:`utilisateur : "bob.test"`,s:[
+ ["Active Directory enregistre un échec","Un compte se trompe de mot de passe. Windows écrit l’événement 4771 (pré-authentification Kerberos échouée). Dans le projet, le simulateur dc01-sim joue ce rôle.","EventID 4771  ·  compte bob.test  ·  échec Kerberos"],
+ ["Un agent envoie l’événement","Sur un vrai serveur, Winlogbeat l’envoie à Logstash sur le port 5045. Ici, dc01-sim envoie du JSON en TCP sur le port 5046.","dc01-sim  ──►  logstash:5046"],
+ ["Logstash traduit l’identifiant 4771","Une table associe chaque identifiant Windows à un type d’événement. Les logs Linux et Windows ont ensuite les mêmes champs.",`{"source":"active_directory","type_evenement":"kerberos_preauth_failed","utilisateur":"bob.test","resultat":"echec","severite":"moyenne"}`],
+ null,
+ ["Spark applique R1 et R4","R1 compte 5 échecs pour un même compte en 5 minutes. Le simulateur en envoie 6, puis un événement 4740 (compte verrouillé) qui déclenche R4 immédiatement.","[ALERTE] R1_bruteforce_ad | utilisateur=bob.test | 6 événement(s)\n[ALERTE] R4_compte_verrouille | utilisateur=bob.test | 1 événement(s)"]]},
+http:{label:"Erreurs HTTP 404",src:"nginx",q:`http_status >= 400`,s:[
+ ["Nginx écrit une erreur 404","Une page qui n’existe pas est demandée. Nginx ajoute une ligne dans access.log.",`172.18.0.1 - - [27/Nov/2026:22:45:10 +0000] "GET /inexistant HTTP/1.1" 404 153`],
+ ["Filebeat lit la ligne et l’envoie","Même chemin que pour SSH : Filebeat suit access.log et envoie chaque ligne à Logstash.","filebeat-web01  ──►  logstash:5044"],
+ ["Logstash extrait l’adresse, l’URL et le code","Un code 4xx devient le type http_error_4xx, avec une sévérité moyenne.",`{"source":"nginx","type_evenement":"http_error_4xx","adresse_ip":"172.18.0.1","http_status":404,"http_url":"/inexistant","severite":"moyenne"}`],
+ null,
+ ["Spark détecte un pic d’erreurs : R3","Une seule erreur 404 est normale. Quinze à la suite depuis la même adresse ressemblent à un scan du site : R3 se déclenche à partir de 10 en 1 minute.","[ALERTE] R3_pic_erreurs_http | adresse_ip=172.18.0.1 | 15 événement(s)"]]}
+};
+function steps(k){const c=SC[k],s=c.s;return[s[0],s[1],s[2],
+ ["Kafka garde le message",kafka,`topic : security-logs\nmessage : {"source":"${c.src}", …}`],s[4],
+ ["Les données sont stockées","Spark écrit l’événement en Parquet dans HDFS, rangé par date et par source, et l’indexe dans Elasticsearch. L’alerte est écrite dans l’index security-alerts.",`HDFS  /security-logs/processed/date=2026-11-27/source=${c.src}/…parquet\nElasticsearch  security-events  +  security-alerts`],
+ ["Kibana affiche le résultat","Kibana lit Elasticsearch. Dans le tableau de bord, les barres montent et l’alerte apparaît. Dans Discover, un filtre retrouve l’événement.",`Discover  ►  ${c.q}`]]}
+let key="ssh",i=0,timer=null;
+const $=id=>document.getElementById(id);
+function draw(){
+ const st=steps(key);
+ document.querySelectorAll(".node").forEach((n,j)=>{n.className="node"+(j<i?" done":"")+(j===i?" now":"")});
+ $("fill").style.width=(i/(STAGES.length-1)*100)+"%";
+ $("stepno").textContent="Étape "+(i+1)+" sur "+STAGES.length+" — "+STAGES[i][0];
+ $("stitle").textContent=st[i][0];$("sdesc").textContent=st[i][1];$("scode").textContent=st[i][2];
+ $("prev").disabled=i===0;$("next").disabled=i===STAGES.length-1;
+ document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",t.dataset.k===key));
+}
+function stop(){if(timer){clearInterval(timer);timer=null;$("play").textContent="Lecture automatique"}}
+STAGES.forEach((s,j)=>{const b=document.createElement("button");b.className="node";b.innerHTML="<b>"+s[0]+"</b><span>"+s[1]+"</span>";b.onclick=()=>{stop();i=j;draw()};$("pipe").appendChild(b)});
+Object.keys(SC).forEach(k=>{const b=document.createElement("button");b.className="tab";b.dataset.k=k;b.textContent=SC[k].label;b.onclick=()=>{stop();key=k;i=0;draw()};$("tabs").appendChild(b)});
+$("prev").onclick=()=>{stop();if(i>0){i--;draw()}};
+$("next").onclick=()=>{stop();if(i<STAGES.length-1){i++;draw()}};
+$("play").onclick=()=>{if(timer){stop();return}
+ if(i===STAGES.length-1)i=0;draw();$("play").textContent="Pause";
+ timer=setInterval(()=>{if(i<STAGES.length-1){i++;draw()}else stop()},3500)};
+draw();
+</script>
+</body>
+</html>
